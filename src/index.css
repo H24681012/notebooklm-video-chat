@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #1e293b transparent;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #020617;
+    color: #e2e8f0;
+  }
+}
+
+/* Ken Burns effect variants — slow zoom/pan for cinematic feel */
+@keyframes kenburns-1 {
+  0%   { transform: scale(1) translate(0, 0); }
+  100% { transform: scale(1.15) translate(-2%, -1%); }
+}
+@keyframes kenburns-2 {
+  0%   { transform: scale(1.1) translate(-1%, 1%); }
+  100% { transform: scale(1) translate(1%, -1%); }
+}
+@keyframes kenburns-3 {
+  0%   { transform: scale(1) translate(1%, 0); }
+  100% { transform: scale(1.12) translate(-1%, 2%); }
+}
+@keyframes kenburns-4 {
+  0%   { transform: scale(1.1) translate(1%, -1%); }
+  100% { transform: scale(1.02) translate(-2%, 0); }
+}
+
+/* Crossfade for segment transitions */
+@keyframes fade-in {
+  0%   { opacity: 0; }
+  100% { opacity: 1; }
+}
+.animate-fade-in { animation: fade-in 600ms ease-out forwards; }
+
+.animate-kenburns-1 { animation: kenburns-1 12s ease-in-out forwards; }
+.animate-kenburns-2 { animation: kenburns-2 12s ease-in-out forwards; }
+.animate-kenburns-3 { animation: kenburns-3 12s ease-in-out forwards; }
+.animate-kenburns-4 { animation: kenburns-4 12s ease-in-out forwards; }
