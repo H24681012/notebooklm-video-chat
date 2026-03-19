@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { Plus, FileText, Search, Globe, Zap } from 'lucide-react';
 import { useStore } from '../../store';
 import type { SourceFile } from '../../types';
 
@@ -84,71 +83,64 @@ export default function SourcesPanel() {
   const allSelected = sourceFiles.length > 0 && selectedFiles.size === sourceFiles.length;
 
   return (
-    <div className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-full">
+    <section className="w-80 flex flex-col pane-container overflow-hidden">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={fileAcceptString()}
+        multiple
+        onChange={handleFileUpload}
+        className="hidden"
+      />
+
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-        <h2 className="text-white text-sm">Sources</h2>
-        <button className="text-slate-400 hover:text-white transition-colors">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h8m-8 6h16" />
-          </svg>
-        </button>
+      <div className="p-4 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-white">Sources</h2>
+        <span className="material-symbols-outlined text-nlm-text-secondary text-sm cursor-pointer hover:text-white transition-colors">
+          dock_to_left
+        </span>
       </div>
 
-      {/* Add Sources Button */}
-      <div className="px-4 py-4 border-b border-slate-800">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={fileAcceptString()}
-          multiple
-          onChange={handleFileUpload}
-          className="hidden"
-        />
+      {/* Add Sources + Search */}
+      <div className="px-4 space-y-4">
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors text-sm"
+          className="w-full py-2.5 rounded-full border border-nlm-border text-nlm-text-secondary text-xs font-medium flex items-center justify-center gap-2 hover:bg-nlm-hover transition-colors"
         >
-          <Plus className="w-4 h-4" />
-          <span>Add sources</span>
+          <span className="material-symbols-outlined text-xs">add</span>
+          Add sources
         </button>
-      </div>
 
-      {/* Search */}
-      <div className="px-4 py-4 border-b border-slate-800">
-        <div className="flex items-center gap-2 bg-slate-800 rounded-lg px-3 py-2 mb-3">
-          <Search className="w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search the web for new sources"
-            className="flex-1 bg-transparent text-white placeholder:text-slate-500 outline-none text-sm"
-          />
-        </div>
-
-        <div className="flex gap-2">
-          <button className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 rounded-full text-xs text-slate-300 hover:bg-slate-700 transition-colors">
-            <Globe className="w-3 h-3" />
-            <span>Web</span>
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-          <button className="flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 rounded-full text-xs text-slate-300 hover:bg-slate-700 transition-colors">
-            <Zap className="w-3 h-3" />
-            <span>Fast Research</span>
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
+        <div className="flex flex-col gap-2 p-3 bg-nlm-surface-dim border border-nlm-border rounded-2xl">
+          <div className="flex items-center gap-2 text-nlm-text-secondary">
+            <span className="material-symbols-outlined text-sm">search</span>
+            <input
+              type="text"
+              placeholder="Search the web for new sources"
+              className="bg-transparent border-none p-0 text-sm focus:ring-0 focus:outline-none placeholder-nlm-text-secondary w-full text-white"
+            />
+          </div>
+          <div className="flex items-center gap-2 mt-1">
+            <button className="flex items-center gap-1 px-2 py-1 rounded-full border border-nlm-border text-[10px] font-medium text-white hover:bg-nlm-hover transition-colors">
+              <span className="material-symbols-outlined text-sm">public</span>
+              Web
+              <span className="material-symbols-outlined text-xs">expand_more</span>
+            </button>
+            <button className="flex items-center gap-1 px-2 py-1 rounded-full border border-nlm-border text-[10px] font-medium text-white hover:bg-nlm-hover transition-colors">
+              <span className="material-symbols-outlined text-sm">bolt</span>
+              Fast Research
+              <span className="material-symbols-outlined text-xs">expand_more</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Paste text toggle (when empty) */}
+      {/* Paste text toggle */}
       {allSources === 0 && (
-        <div className="px-4 pt-2">
+        <div className="px-4 pt-3">
           <button
             onClick={() => setShowTextInput(!showTextInput)}
-            className="w-full text-center text-xs text-slate-500 hover:text-slate-300 transition-colors py-1"
+            className="w-full text-center text-xs text-nlm-muted hover:text-nlm-text-secondary transition-colors py-1"
           >
             {showTextInput ? 'Hide text input' : 'Paste copied text'}
           </button>
@@ -158,7 +150,7 @@ export default function SourcesPanel() {
               onChange={(e) => setSourceText(e.target.value)}
               placeholder="Paste text here..."
               rows={4}
-              className="w-full mt-2 bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white resize-y focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
+              className="w-full mt-2 bg-nlm-surface-dim border border-nlm-border rounded-xl p-2 text-xs text-white resize-y focus:outline-none focus:border-nlm-blue placeholder-nlm-muted"
             />
           )}
         </div>
@@ -166,13 +158,13 @@ export default function SourcesPanel() {
 
       {/* Select all */}
       {sourceFiles.length > 0 && (
-        <div className="px-4 py-2 border-b border-slate-800">
-          <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer hover:text-white">
+        <div className="px-4 py-2">
+          <label className="flex items-center gap-2 text-xs text-nlm-text-secondary cursor-pointer hover:text-white">
             <input
               type="checkbox"
               checked={allSelected}
               onChange={toggleSelectAll}
-              className="accent-blue-500 w-3.5 h-3.5"
+              className="accent-nlm-blue w-3.5 h-3.5"
             />
             Select all
           </label>
@@ -182,47 +174,44 @@ export default function SourcesPanel() {
       {/* File list */}
       <div className="flex-1 overflow-y-auto">
         {sourceFiles.length > 0 && (
-          <div className="p-2 space-y-1">
+          <div className="px-2 space-y-1">
             {sourceFiles.map((f) => (
               <div
                 key={f.name}
-                className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-800 transition-colors group"
+                className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-nlm-hover transition-colors group"
               >
                 <input
                   type="checkbox"
                   checked={selectedFiles.has(f.name)}
                   onChange={() => toggleSelectFile(f.name)}
-                  className="accent-blue-500 w-3.5 h-3.5 shrink-0"
+                  className="accent-nlm-blue w-3.5 h-3.5 shrink-0"
                 />
-                <FileText className="w-4 h-4 text-red-400 shrink-0" />
+                <span className="material-symbols-outlined text-red-400 text-base shrink-0">description</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-white truncate">{f.name}</p>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10px] text-nlm-muted">
                     {ACCEPTED_TYPES[f.mimeType] ?? 'FILE'} &middot; {formatSize(f.sizeBytes)}
                   </p>
                 </div>
                 <button
                   onClick={() => removeSourceFile(f.name)}
-                  className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-red-400 transition-all p-0.5"
+                  className="opacity-0 group-hover:opacity-100 text-nlm-muted hover:text-red-400 transition-all p-0.5"
                   title="Remove"
                 >
-                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <span className="material-symbols-outlined text-sm">close</span>
                 </button>
               </div>
             ))}
           </div>
         )}
 
-        {/* Pasted text indicator */}
         {sourceText.trim() && (
           <div className="px-4 py-2">
-            <div className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-800 transition-colors">
-              <FileText className="w-4 h-4 text-blue-400 shrink-0" />
+            <div className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-nlm-hover transition-colors">
+              <span className="material-symbols-outlined text-nlm-blue text-base shrink-0">description</span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-white truncate">Copied text</p>
-                <p className="text-[10px] text-slate-500">{sourceText.trim().length} chars</p>
+                <p className="text-[10px] text-nlm-muted">{sourceText.trim().length} chars</p>
               </div>
             </div>
           </div>
@@ -230,17 +219,15 @@ export default function SourcesPanel() {
 
         {/* Empty State */}
         {allSources === 0 && !showTextInput && (
-          <div className="flex-1 flex items-center justify-center p-6">
-            <div className="text-center">
-              <FileText className="w-12 h-12 text-slate-700 mx-auto mb-3" />
-              <p className="text-slate-400 text-sm mb-2 font-medium">Saved sources will appear here</p>
-              <p className="text-slate-600 text-xs leading-relaxed">
-                Click Add source above to add PDFs, websites, text, videos, or audio files. Or import a file directly from Google Drive.
-              </p>
-            </div>
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <span className="material-symbols-outlined text-nlm-text-secondary text-3xl mb-4">description</span>
+            <h3 className="text-sm font-semibold text-white mb-2">Saved sources will appear here</h3>
+            <p className="text-[11px] text-nlm-text-secondary leading-relaxed max-w-[200px]">
+              Click Add source above to add PDFs, websites, text, videos, or audio files. Or import a file directly from Google Drive.
+            </p>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

@@ -6,10 +6,10 @@ import StudioPanel from './components/layout/StudioPanel';
 
 export default function App() {
   return (
-    <div className="h-screen w-screen flex flex-col bg-slate-950 text-slate-200 overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-nlm-bg text-nlm-text overflow-hidden font-body">
       <TopBar />
 
-      <main className="flex-1 flex min-h-0">
+      <main className="flex-1 flex gap-4 p-4 pb-2 min-h-0 overflow-hidden">
         <SourcesPanel />
         <CenterPanel />
         <StudioPanel />

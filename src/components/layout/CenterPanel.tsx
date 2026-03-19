@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { Plus, Sparkles, MoreVertical, X } from 'lucide-react';
 import { useStore } from '../../store';
 import { generateSegments, generateAllMedia } from '../../services/gemini';
 import { indexSources } from '../../services/sources';
@@ -98,19 +97,18 @@ export default function CenterPanel() {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-950 min-w-0 h-full">
+    <section className="flex-1 flex flex-col pane-container min-w-0 h-full overflow-hidden relative">
       {activeTab === 'video' && allMediaReady ? (
         currentEdit?.status === 'reviewing' ? (
-          /* COMPARISON MODE: full-width review in center */
+          /* COMPARISON MODE */
           <>
-            <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-              <h2 className="text-white text-sm font-medium">Review Proposed Edit</h2>
+            <div className="p-4 flex items-center justify-between border-b border-nlm-border/30">
+              <h2 className="text-sm font-semibold text-white">Review Proposed Edit</h2>
               <button
                 onClick={() => setActiveTab('chat')}
-                className="text-slate-400 hover:text-white transition-colors p-1"
-                title="Close"
+                className="text-nlm-text-secondary hover:text-white transition-colors"
               >
-                <X className="w-4 h-4" />
+                <span className="material-symbols-outlined text-sm">close</span>
               </button>
             </div>
             <div className="flex-1 flex items-center justify-center p-6">
@@ -118,17 +116,16 @@ export default function CenterPanel() {
             </div>
           </>
         ) : (
-          /* VIDEO MODE: large player fills center */
+          /* VIDEO MODE */
           <>
-            <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-              <h2 className="text-white text-sm font-medium">Video Overview</h2>
-              <button
-                onClick={() => setActiveTab('chat')}
-                className="text-slate-400 hover:text-white transition-colors p-1"
-                title="Close video"
-              >
-                <X className="w-4 h-4" />
-              </button>
+            <div className="p-4 flex items-center justify-between border-b border-nlm-border/30">
+              <h2 className="text-sm font-semibold text-white">Video Overview</h2>
+              <div className="flex items-center gap-3 text-nlm-text-secondary">
+                <span className="material-symbols-outlined text-sm cursor-pointer hover:text-white">tune</span>
+                <button onClick={() => setActiveTab('chat')} className="hover:text-white transition-colors">
+                  <span className="material-symbols-outlined text-sm">close</span>
+                </button>
+              </div>
             </div>
             {error && (
               <div className="mx-4 mt-3 bg-red-900/30 border border-red-800/50 rounded-lg px-4 py-2 flex items-center justify-between">
@@ -142,14 +139,13 @@ export default function CenterPanel() {
           </>
         )
       ) : (
-        /* NORMAL MODE: sources flow (upload / sources ready / customize card) */
+        /* NORMAL MODE */
         <>
-          <div className="bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between">
-            <span className="px-4 py-3 text-sm text-white border-b-2 border-blue-500">Chat</span>
-            <div className="flex items-center gap-2">
-              <button className="text-slate-400 hover:text-white transition-colors p-2">
-                <MoreVertical className="w-4 h-4" />
-              </button>
+          <div className="p-4 flex items-center justify-between border-b border-nlm-border/30">
+            <h2 className="text-sm font-semibold text-white">Chat</h2>
+            <div className="flex items-center gap-3 text-nlm-text-secondary">
+              <span className="material-symbols-outlined text-sm cursor-pointer hover:text-white">tune</span>
+              <span className="material-symbols-outlined text-sm cursor-pointer hover:text-white">more_vert</span>
             </div>
           </div>
 
@@ -165,7 +161,7 @@ export default function CenterPanel() {
               {videoCustomizeOpen ? (
                 <div className="w-full max-w-lg">
                   {isIndexing && (
-                    <div className="mb-4 bg-slate-900 border border-slate-800 rounded-lg px-4 py-3">
+                    <div className="mb-4 bg-nlm-surface-dim border border-nlm-border rounded-xl px-4 py-3">
                       <div className="flex items-center gap-3">
                         <span className="w-4 h-4 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
                         <span className="text-sm text-purple-300">{indexProgress}</span>
@@ -173,24 +169,24 @@ export default function CenterPanel() {
                     </div>
                   )}
                   {isGenerating && (
-                    <div className="mb-4 bg-slate-900 border border-slate-800 rounded-lg px-4 py-3">
+                    <div className="mb-4 bg-nlm-surface-dim border border-nlm-border rounded-xl px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <span className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
-                        <span className="text-sm text-blue-400">Planning video segments...</span>
+                        <span className="w-4 h-4 border-2 border-nlm-blue border-t-transparent rounded-full animate-spin" />
+                        <span className="text-sm text-nlm-blue">Planning video segments...</span>
                       </div>
                     </div>
                   )}
 
                   <div className="flex items-start justify-between mb-1">
-                    <h2 className="text-lg font-semibold text-white">Customize Video Overview</h2>
+                    <h2 className="text-lg font-headline font-bold text-white">Customize Video Overview</h2>
                     <button
                       onClick={() => setVideoCustomizeOpen(false)}
-                      className="text-slate-400 hover:text-white transition-colors p-1 -mr-1 -mt-1"
+                      className="text-nlm-text-secondary hover:text-white transition-colors p-1 -mr-1 -mt-1"
                     >
-                      <X className="w-4 h-4" />
+                      <span className="material-symbols-outlined text-sm">close</span>
                     </button>
                   </div>
-                  <p className="text-sm text-slate-400 mb-5">Choose a format and optionally add instructions for the AI.</p>
+                  <p className="text-sm text-nlm-text-secondary mb-5">Choose a format and optionally add instructions for the AI.</p>
 
                   <div className="grid grid-cols-3 gap-2 mb-5">
                     {FORMAT_OPTIONS.map((opt) => (
@@ -199,12 +195,12 @@ export default function CenterPanel() {
                         onClick={() => setVideoFormat(opt.value)}
                         className={`p-3 rounded-xl border text-left transition-colors ${
                           videoFormat === opt.value
-                            ? 'border-blue-500 bg-blue-500/10'
-                            : 'border-slate-700 bg-slate-800 hover:bg-slate-700'
+                            ? 'border-nlm-blue bg-nlm-blue/10'
+                            : 'border-nlm-border bg-nlm-surface hover:bg-nlm-hover'
                         }`}
                       >
-                        <p className={`text-sm font-medium ${videoFormat === opt.value ? 'text-blue-400' : 'text-white'}`}>{opt.label}</p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{opt.desc}</p>
+                        <p className={`text-sm font-medium ${videoFormat === opt.value ? 'text-nlm-blue' : 'text-white'}`}>{opt.label}</p>
+                        <p className="text-[11px] text-nlm-muted mt-0.5">{opt.desc}</p>
                       </button>
                     ))}
                   </div>
@@ -214,17 +210,17 @@ export default function CenterPanel() {
                     onChange={(e) => setCustomizationPrompt(e.target.value)}
                     placeholder="Optional: Add specific instructions..."
                     rows={3}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white resize-none focus:outline-none focus:border-blue-500 placeholder:text-slate-500 mb-4"
+                    className="w-full bg-nlm-surface-dim border border-nlm-border rounded-xl p-3 text-sm text-white resize-none focus:outline-none focus:border-nlm-blue placeholder-nlm-muted mb-4"
                   />
 
                   <button
                     onClick={handleGenerate}
                     disabled={busy}
-                    className="w-full py-3 rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2 bg-blue-500 text-white hover:bg-blue-600 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed"
+                    className="w-full py-3 rounded-full text-sm font-headline font-bold transition-colors flex items-center justify-center gap-2 bg-white text-black hover:bg-gray-200 disabled:bg-nlm-surface disabled:text-nlm-muted disabled:cursor-not-allowed"
                   >
                     {busy ? (
                       <>
-                        <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                        <span className="w-4 h-4 border-2 border-nlm-muted border-t-white rounded-full animate-spin" />
                         {isIndexing ? 'Indexing sources...' : isGenerating ? 'Planning segments...' : 'Generating media...'}
                       </>
                     ) : (
@@ -234,11 +230,11 @@ export default function CenterPanel() {
                 </div>
               ) : (
                 <div className="text-center">
-                  <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-500/10 rounded-full mb-4">
-                    <Sparkles className="w-6 h-6 text-blue-400" />
+                  <div className="w-12 h-12 bg-nlm-hover rounded-lg flex items-center justify-center mb-6 mx-auto text-nlm-blue">
+                    <span className="material-symbols-outlined text-2xl">upload</span>
                   </div>
-                  <h2 className="text-slate-300 text-base mb-2">Your sources are ready</h2>
-                  <p className="text-slate-500 text-sm">Select an output type in Studio to get started.</p>
+                  <h2 className="text-2xl font-headline font-bold text-white mb-2 tracking-tight">Your sources are ready</h2>
+                  <p className="text-nlm-text-secondary text-sm">Select Video Overview in Studio to get started.</p>
                 </div>
               )}
             </div>
@@ -253,13 +249,13 @@ export default function CenterPanel() {
                   onChange={handleUploadFromCenter}
                   className="hidden"
                 />
-                <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-500/10 rounded-full mb-4">
-                  <Sparkles className="w-6 h-6 text-blue-400" />
+                <div className="w-12 h-12 bg-nlm-hover rounded-lg flex items-center justify-center mb-6 mx-auto text-nlm-blue">
+                  <span className="material-symbols-outlined text-2xl">upload</span>
                 </div>
-                <h2 className="text-slate-300 text-base mb-4">Add a source to get started</h2>
+                <h2 className="text-2xl font-headline font-bold text-white mb-6 tracking-tight">Add a source to get started</h2>
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors text-sm"
+                  className="px-8 py-2.5 rounded-full border border-nlm-border text-white text-sm font-medium hover:bg-nlm-hover transition-colors"
                 >
                   Upload a source
                 </button>
@@ -267,20 +263,26 @@ export default function CenterPanel() {
             </div>
           )}
 
-          <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-3 text-sm">
-              <span className="text-slate-500">{hasSources ? 'Start typing...' : 'Upload a source to get started'}</span>
-              <div className="flex items-center gap-2 text-slate-600">
-                <span>{sourceCount} source{sourceCount !== 1 ? 's' : ''}</span>
+          {/* Bottom input bar */}
+          <div className="p-6">
+            <div className="max-w-3xl mx-auto flex items-center gap-3 bg-nlm-surface-dim border border-nlm-border rounded-2xl px-5 py-3 shadow-xl">
+              <input
+                className="flex-1 bg-transparent border-none text-sm focus:ring-0 focus:outline-none text-nlm-text-secondary"
+                disabled
+                placeholder={hasSources ? 'Start typing...' : 'Upload a source to get started'}
+                type="text"
+              />
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-nlm-muted">{sourceCount} source{sourceCount !== 1 ? 's' : ''}</span>
+                <button className="w-8 h-8 bg-white rounded-full flex items-center justify-center text-black">
+                  <span className="material-symbols-outlined text-sm font-bold">arrow_forward</span>
+                </button>
               </div>
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors text-sm">
-              <Plus className="w-4 h-4" />
-              <span>Add note</span>
-            </button>
+            <p className="text-[10px] text-center text-nlm-muted mt-4">NotebookLM can be inaccurate; please double check its responses.</p>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }

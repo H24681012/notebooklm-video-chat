@@ -17,20 +17,20 @@ export default function ComparisonView({ fullWidth }: Props) {
       <div className="w-full max-w-4xl">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-white">Proposed Edit</h3>
-          <span className="text-sm text-slate-400 italic truncate max-w-md">
+          <span className="text-sm text-nlm-text-secondary italic truncate max-w-md">
             "{currentEdit.instruction}"
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-6 mb-6">
           <div>
-            <span className="text-xs text-slate-400 uppercase tracking-wide font-medium block mb-2">
+            <span className="text-xs text-nlm-text-secondary uppercase tracking-wide font-medium block mb-2">
               Original
             </span>
             <SegmentSlide segment={currentEdit.originalSegment} isActive={false} />
           </div>
           <div>
-            <span className="text-xs text-blue-400 uppercase tracking-wide font-medium block mb-2">
+            <span className="text-xs text-nlm-blue uppercase tracking-wide font-medium block mb-2">
               Proposed Edit
             </span>
             <SegmentSlide segment={currentEdit.editedSegment} isActive={true} />
@@ -40,13 +40,13 @@ export default function ComparisonView({ fullWidth }: Props) {
         <div className="flex justify-center gap-4">
           <button
             onClick={acceptEdit}
-            className="bg-green-600 hover:bg-green-700 px-8 py-2.5 rounded-lg text-sm font-medium transition-colors text-white"
+            className="bg-green-600 hover:bg-green-700 px-8 py-2.5 rounded-full text-sm font-headline font-bold transition-colors text-white"
           >
             Accept Edit
           </button>
           <button
             onClick={rejectEdit}
-            className="bg-slate-800 border border-slate-700 hover:bg-slate-700 px-8 py-2.5 rounded-lg text-sm font-medium transition-colors text-white"
+            className="bg-nlm-surface border border-nlm-border hover:bg-nlm-hover px-8 py-2.5 rounded-full text-sm font-headline font-bold transition-colors text-white"
           >
             Reject
           </button>

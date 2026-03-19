@@ -206,21 +206,18 @@ export default function ChatPanel() {
 
       {/* Citation tooltip — fixed at bottom of messages area */}
       {hoveredCite && (
-        <div className="mx-1 mb-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 pointer-events-none">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-400 mb-1">
-            <svg width="10" height="10" viewBox="0 0 14 14" fill="none" className="shrink-0">
-              <path d="M3 2h8a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1.2" />
-              <path d="M5 5h4M5 7.5h3" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
-            </svg>
+        <div className="mx-1 mb-2 bg-nlm-surface-dim border border-nlm-border rounded-xl px-3 py-2.5 pointer-events-none">
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-nlm-blue mb-1">
+            <span className="material-symbols-outlined text-xs shrink-0">description</span>
             {hoveredCite.location}
           </span>
-          <span className="block text-[11px] text-slate-300 leading-snug line-clamp-3 italic">"{hoveredCite.excerpt}"</span>
+          <span className="block text-[11px] text-nlm-text-secondary leading-snug line-clamp-3 italic">"{hoveredCite.excerpt}"</span>
         </div>
       )}
 
       {/* Input bar */}
       <div className="relative">
-        <div className="flex items-center bg-nlm-surface border border-nlm-border rounded-2xl overflow-hidden">
+        <div className="flex items-center bg-nlm-surface-dim border border-nlm-border rounded-2xl overflow-hidden">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -230,17 +227,15 @@ export default function ChatPanel() {
             className="flex-1 bg-transparent px-4 py-2.5 text-sm text-nlm-text focus:outline-none placeholder-nlm-text-secondary/50 disabled:opacity-50"
           />
           <div className="flex items-center gap-2 pr-3">
-            <span className="text-[10px] text-nlm-text-secondary/50">
+            <span className="text-[10px] text-nlm-muted">
               {allSourceCount} source{allSourceCount !== 1 ? 's' : ''}
             </span>
             <button
               onClick={handleSend}
               disabled={isChatLoading || !input.trim()}
-              className="p-1.5 rounded-full bg-nlm-blue text-nlm-bg disabled:bg-nlm-surface disabled:text-nlm-text-secondary/30 transition-colors"
+              className="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center disabled:bg-nlm-surface disabled:text-nlm-muted transition-colors"
             >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <span className="material-symbols-outlined text-sm">arrow_forward</span>
             </button>
           </div>
         </div>
