@@ -3,19 +3,26 @@ import { useStore } from '../store';
 import {
   chatAboutSegment,
   editSegment,
+  generateNewSegment,
 } from '../services/gemini';
 import { searchChunks } from '../services/sources';
 import type { ChatMessage } from '../types';
+import CitationRenderer from './CitationRenderer';
 
 export default function ChatPanel() {
   const {
     apiKey, segments, selectedIndex, indexedFullText,
     sourceChunks, sourceFiles, sourceText,
+    currentEdit,
     chatMessages, addChatMessage,
-    isChatLoading, setIsChatLoading,
-    setCurrentEdit, setError, setIsPlaying,
+    isVideoChatLoading, setIsVideoChatLoading,
+    setCurrentEdit, setError, deleteSegment, reorderSegments,
+    setSelectedIndex, setActiveTab,
+    refineEdit,
   } = useStore();
   const [input, setInput] = useState('');
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingReorder, setPendingReorder] = useState<number[] | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const currentSegment = segments[selectedIndex];
@@ -25,31 +32,119 @@ export default function ChatPanel() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages]);
 
+  // Post feedback message when edit/insert is accepted
+  const prevEditStatus = useRef<string | null>(null);
+  useEffect(() => {
+    const status = currentEdit?.status ?? null;
+    if (prevEditStatus.current === 'reviewing' && status === 'accepted') {
+      const msg = currentEdit?.type === 'insert'
+        ? 'Insert accepted — generating media for the new chapter.'
+        : 'Edit accepted — regenerating media for this chapter.';
+      addChatMessage({ role: 'assistant', content: msg });
+    }
+    prevEditStatus.current = status;
+  }, [currentEdit?.status, currentEdit?.type, addChatMessage]);
+
+  // Refinement effect — when status goes to 'pending', re-run the edit/insert generation
+  const prevRefinement = useRef<{ status?: string; count?: number }>({});
+  useEffect(() => {
+    const status = currentEdit?.status;
+    const count = currentEdit?.refinementCount ?? 0;
+    const prev = prevRefinement.current;
+    // Only fire when status just became 'pending' and refinementCount changed
+    if (status !== 'pending' || (prev.status === 'pending' && prev.count === count)) {
+      prevRefinement.current = { status, count };
+      return;
+    }
+    prevRefinement.current = { status, count };
+
+    const edit = currentEdit!;
+    (async () => {
+      setIsVideoChatLoading(true);
+      try {
+        // Build source context (same as handleSend)
+        const narrationQuery = edit.originalSegment.narration;
+        let contextText = indexedFullText;
+        if (sourceChunks.length > 0) {
+          const relevantChunks = await searchChunks(
+            apiKey, `${narrationQuery} ${edit.instruction}`, sourceChunks, 8
+          );
+          contextText = relevantChunks
+            .map((c) => {
+              const loc = c.pageNum ? `[${c.docName}, page ${c.pageNum}]` : `[${c.docName}]`;
+              return `${loc}\n${c.text}`;
+            })
+            .join('\n\n---\n\n');
+        }
+
+        const allMessages = useStore.getState().chatMessages;
+        const currentSegments = useStore.getState().segments;
+
+        if (edit.type === 'insert') {
+          const newSeg = await generateNewSegment(
+            apiKey, contextText, edit.instruction,
+            edit.insertAfterIndex ?? edit.originalSegment.index,
+            currentSegments, allMessages
+          );
+          // Use AI-determined placement (may differ during refinement)
+          const actualInsertAfter = newSeg.index - 1;
+          const afterSeg = currentSegments[actualInsertAfter] ?? edit.originalSegment;
+          setCurrentEdit({
+            ...edit,
+            editedSegment: newSeg,
+            insertAfterIndex: actualInsertAfter,
+            originalSegment: afterSeg,
+            status: 'reviewing',
+          });
+        } else {
+          const edited = await editSegment(
+            apiKey, edit.originalSegment, contextText, edit.instruction, allMessages
+          );
+          setCurrentEdit({
+            ...edit,
+            editedSegment: edited,
+            status: 'reviewing',
+          });
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Refinement failed.');
+        // Restore to reviewing so user can try again
+        setCurrentEdit({ ...edit, status: 'reviewing' });
+      } finally {
+        setIsVideoChatLoading(false);
+      }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: only trigger on status/count change
+  }, [currentEdit?.status, currentEdit?.refinementCount]);
+
   if (segments.length === 0) {
     return (
       <div className="flex items-center justify-center h-full">
         <p className="text-nlm-text-secondary text-sm text-center px-4">
-          Generate a video first, then chat about its segments
+          Generate a video first, then chat about its chapters
         </p>
       </div>
     );
   }
 
-  async function handleSend() {
-    if (!input.trim() || !currentSegment || isChatLoading) return;
+  const contextSegments = currentSegment ? [currentSegment] : [];
 
-    const sentForIndex = selectedIndex;
+  async function handleSend() {
+    if (!input.trim() || contextSegments.length === 0 || isVideoChatLoading) return;
+
     const userMsg: ChatMessage = { role: 'user', content: input.trim() };
     addChatMessage(userMsg);
     setInput('');
-    setIsChatLoading(true);
+    setIsVideoChatLoading(true);
 
     try {
+      // Build search query from all context segments' narrations
+      const narrationQuery = contextSegments.map((s) => s.narration).join(' ');
       let contextText = indexedFullText;
       if (sourceChunks.length > 0) {
         const relevantChunks = await searchChunks(
           apiKey,
-          `${currentSegment.narration} ${userMsg.content}`,
+          `${narrationQuery} ${userMsg.content}`,
           sourceChunks,
           8
         );
@@ -63,34 +158,94 @@ export default function ChatPanel() {
           .join('\n\n---\n\n');
       }
 
-      if (useStore.getState().selectedIndex !== sentForIndex) return;
-
       const allMessages = [...chatMessages, userMsg];
+      const freshSegments = useStore.getState().segments;
+      const selectedIndices = contextSegments.map((s) => s.index);
       const response = await chatAboutSegment(
-        apiKey, currentSegment, contextText, allMessages
+        apiKey, selectedIndices, contextText, allMessages, freshSegments
       );
 
-      if (useStore.getState().selectedIndex !== sentForIndex) return;
+      // Mutual exclusivity guard — insert > reorder > delete > edit
+      if (response.isInsertRequest) { response.isEditRequest = false; response.isDeleteRequest = false; response.isReorderRequest = false; }
+      else if (response.isReorderRequest) { response.isEditRequest = false; response.isDeleteRequest = false; response.isInsertRequest = false; }
+      else if (response.isDeleteRequest) { response.isEditRequest = false; }
 
-      if (response.isEditRequest) {
-        // Clean UX: short confirmation, then generate edit in background
-        addChatMessage({ role: 'assistant', content: "On it — generating your edit now..." });
-        const edited = await editSegment(
-          apiKey, currentSegment, contextText, userMsg.content
+      if (response.isInsertRequest) {
+        // Use AI-determined placement from chatAboutSegment as a hint
+        const currentSegments = useStore.getState().segments;
+        const aiPlacement = response.insertAfterIndex;
+        const suggestedIdx = (aiPlacement != null && aiPlacement >= 0 && aiPlacement < currentSegments.length)
+          ? aiPlacement
+          : contextSegments[contextSegments.length - 1].index;
+        addChatMessage({ role: 'assistant', content: 'Creating a new chapter...' });
+        const newSeg = await generateNewSegment(
+          apiKey, contextText, userMsg.content, suggestedIdx,
+          currentSegments, allMessages
         );
+        // Use placement from generateNewSegment (AI-determined via placementIndex)
+        const actualInsertAfter = newSeg.index - 1;
+        const afterSeg = currentSegments[actualInsertAfter] ?? currentSegments[suggestedIdx];
         setCurrentEdit({
-          originalSegment: currentSegment,
-          editedSegment: edited,
+          originalSegment: afterSeg,
+          editedSegment: newSeg,
           instruction: userMsg.content,
           status: 'reviewing',
+          type: 'insert',
+          insertAfterIndex: actualInsertAfter,
         });
+        addChatMessage({ role: 'assistant', content: `New chapter "${newSeg.title}" ready for review — placed after chapter ${actualInsertAfter + 1}: "${afterSeg.title}".` });
+      } else if (response.isReorderRequest) {
+        const order = response.newOrder;
+        if (!order || order.length !== freshSegments.length || [...order].sort((a, b) => a - b).some((v, i) => v !== i)) {
+          addChatMessage(response);
+          addChatMessage({ role: 'assistant', content: "I couldn't determine a valid chapter order. Could you specify the order more clearly?" });
+        } else {
+          addChatMessage(response);
+          setPendingReorder(order);
+        }
+      } else if (response.isDeleteRequest) {
+        // Resolve target segment — AI must specify, no fallback
+        if (response.targetSegmentIndex == null || response.targetSegmentIndex < 0 || response.targetSegmentIndex >= freshSegments.length) {
+          addChatMessage(response);
+          addChatMessage({ role: 'assistant', content: "I couldn't determine which chapter to delete. Could you specify?" });
+        } else {
+          const deleteTarget = freshSegments[response.targetSegmentIndex];
+          setSelectedIndex(response.targetSegmentIndex);
+          addChatMessage(response);
+          if (useStore.getState().segments.length <= 1) {
+            addChatMessage({ role: 'assistant', content: "Can't delete the only remaining chapter." });
+          } else {
+            setPendingDeleteId(deleteTarget.id);
+          }
+        }
+      } else if (response.isEditRequest) {
+        // Resolve target segment — AI must specify, no fallback
+        if (response.targetSegmentIndex == null || response.targetSegmentIndex < 0 || response.targetSegmentIndex >= freshSegments.length) {
+          addChatMessage(response);
+          addChatMessage({ role: 'assistant', content: "I couldn't determine which chapter to modify. Could you specify?" });
+        } else {
+          const editTarget = freshSegments[response.targetSegmentIndex];
+          setSelectedIndex(response.targetSegmentIndex);
+          const targetLabel = `Editing chapter ${editTarget.index + 1}: "${editTarget.title}"...`;
+          addChatMessage({ role: 'assistant', content: targetLabel });
+          const edited = await editSegment(
+            apiKey, editTarget, contextText, userMsg.content, allMessages
+          );
+          setCurrentEdit({
+            originalSegment: editTarget,
+            editedSegment: edited,
+            instruction: userMsg.content,
+            status: 'reviewing',
+            type: 'edit',
+          });
+        }
       } else {
         addChatMessage(response);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Chat failed.');
     } finally {
-      setIsChatLoading(false);
+      setIsVideoChatLoading(false);
     }
   }
 
@@ -101,51 +256,13 @@ export default function ChatPanel() {
     }
   }
 
-  const [hoveredCite, setHoveredCite] = useState<{ key: string; location: string; excerpt: string } | null>(null);
-
-  /** Render message content with small superscript citation numbers + hover popover */
-  function renderContent(text: string, citations?: ChatMessage['citations'], msgIndex?: number) {
-    const citList = citations ?? [];
-
-    const parts = text.split(/((?:\[\d+\])+)/g);
-    return (
-      <span className="whitespace-pre-wrap text-sm leading-relaxed">
-        {parts.map((part, i) => {
-          const refs = [...part.matchAll(/\[(\d+)\]/g)];
-          if (refs.length > 0) {
-            return (
-              <span key={i}>
-                {refs.map((r, j) => {
-                  const idx = parseInt(r[1], 10) - 1;
-                  const cit = citList[idx];
-                  const citeKey = `${msgIndex}-${i}-${j}`;
-                  return (
-                    <sup
-                      key={j}
-                      className="text-[9px] text-blue-400 cursor-help ml-0.5 hover:text-blue-300"
-                      onMouseEnter={() => cit && setHoveredCite({ key: citeKey, location: cit.location, excerpt: cit.sourceExcerpt })}
-                      onMouseLeave={() => setHoveredCite(null)}
-                    >
-                      {r[1]}
-                    </sup>
-                  );
-                })}
-              </span>
-            );
-          }
-          return <span key={i}>{part}</span>;
-        })}
-      </span>
-    );
-  }
-
   return (
     <div className="flex flex-col h-full min-w-0">
       {/* Messages */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-3 mb-3 min-h-0">
         {chatMessages.length === 0 && (
           <div className="text-xs text-nlm-text-secondary/60 space-y-1 mt-4 px-2">
-            <p className="text-nlm-text-secondary">Ask about this segment:</p>
+            <p className="text-nlm-text-secondary">Ask about this chapter:</p>
             <p>&bull; "Where does this claim come from?"</p>
             <p>&bull; "Explain this in simpler terms"</p>
             <p>&bull; "Change the statistic to 42%"</p>
@@ -158,40 +275,75 @@ export default function ChatPanel() {
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[85%] rounded-2xl px-4 py-2.5 overflow-hidden break-words ${
+              className={`max-w-[85%] rounded-2xl px-4 py-2.5 break-words ${
                 msg.role === 'user'
                   ? 'bg-nlm-blue/15 text-nlm-text rounded-br-md'
                   : 'bg-nlm-surface text-nlm-text rounded-bl-md'
               }`}
             >
-              {renderContent(msg.content, msg.citations, i)}
-
-              {/* Feedback buttons for assistant messages */}
-              {msg.role === 'assistant' && (
-                <div className="flex items-center gap-2 mt-2 pt-1">
-                  <button className="text-nlm-text-secondary/40 hover:text-nlm-text-secondary transition-colors" title="Good response">
-                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                      <path d="M4 6.5l2-5h1a2 2 0 012 2V5h2.5a1 1 0 011 1.15l-.75 5A1 1 0 0110.76 12H6a1 1 0 01-1-1V6.5zM3 6H2a1 1 0 00-1 1v4a1 1 0 001 1h1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  <button className="text-nlm-text-secondary/40 hover:text-nlm-text-secondary transition-colors" title="Bad response">
-                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                      <path d="M10 7.5l-2 5H7a2 2 0 01-2-2V9H2.5a1 1 0 01-1-1.15l.75-5A1 1 0 013.24 2H8a1 1 0 011 1v4.5zM11 8h1a1 1 0 001-1V3a1 1 0 00-1-1h-1" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  <button className="text-nlm-text-secondary/40 hover:text-nlm-text-secondary transition-colors text-[10px]" title="Save to note">
-                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                      <path d="M3 2h8a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z" stroke="currentColor" strokeWidth="1" />
-                      <path d="M5 2v4l2-1.5L9 6V2" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                </div>
-              )}
+              <CitationRenderer text={msg.content} citations={msg.citations} msgIndex={i} />
             </div>
           </div>
         ))}
 
-        {isChatLoading && (
+        {pendingDeleteId !== null && (() => {
+          const delIdx = segments.findIndex((s) => s.id === pendingDeleteId);
+          const delSeg = delIdx >= 0 ? segments[delIdx] : null;
+          if (!delSeg) return null;
+          return (
+            <div className="flex justify-start">
+              <div className="bg-nlm-surface rounded-2xl rounded-bl-md px-4 py-3">
+                <p className="text-xs text-nlm-text mb-2">
+                  Delete chapter {delIdx + 1} — "{delSeg.title}"?
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => { deleteSegment(delIdx); setPendingDeleteId(null); addChatMessage({ role: 'assistant', content: `Chapter "${delSeg.title}" deleted.` }); }}
+                    className="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1 rounded transition-colors"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    onClick={() => { setPendingDeleteId(null); addChatMessage({ role: 'assistant', content: 'Deletion cancelled.' }); }}
+                    className="bg-nlm-surface border border-nlm-border hover:bg-nlm-hover text-nlm-text text-xs px-3 py-1 rounded transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {pendingReorder !== null && (() => {
+          const orderPreview = pendingReorder
+            .map((oldIdx, newPos) => segments[oldIdx] ? `${newPos + 1}. "${segments[oldIdx].title}"` : `${newPos + 1}. ???`)
+            .join('\n');
+          return (
+            <div className="flex justify-start">
+              <div className="bg-nlm-surface rounded-2xl rounded-bl-md px-4 py-3">
+                <p className="text-xs text-nlm-text mb-1">Reorder chapters to:</p>
+                <pre className="text-[11px] text-nlm-text-secondary mb-2 whitespace-pre-wrap">{orderPreview}</pre>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => { reorderSegments(pendingReorder); setPendingReorder(null); addChatMessage({ role: 'assistant', content: 'Chapters reordered.' }); }}
+                    className="bg-nlm-blue hover:bg-nlm-blue/80 text-white text-xs px-3 py-1 rounded transition-colors"
+                  >
+                    Apply
+                  </button>
+                  <button
+                    onClick={() => { setPendingReorder(null); addChatMessage({ role: 'assistant', content: 'Reorder cancelled.' }); }}
+                    className="bg-nlm-surface border border-nlm-border hover:bg-nlm-hover text-nlm-text text-xs px-3 py-1 rounded transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {isVideoChatLoading && (
           <div className="flex justify-start">
             <div className="bg-nlm-surface rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-2">
               <span className="w-2 h-2 bg-nlm-text-secondary/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
@@ -204,17 +356,6 @@ export default function ChatPanel() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Citation tooltip — fixed at bottom of messages area */}
-      {hoveredCite && (
-        <div className="mx-1 mb-2 bg-nlm-surface-dim border border-nlm-border rounded-xl px-3 py-2.5 pointer-events-none">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-nlm-blue mb-1">
-            <span className="material-symbols-outlined text-xs shrink-0">description</span>
-            {hoveredCite.location}
-          </span>
-          <span className="block text-[11px] text-nlm-text-secondary leading-snug line-clamp-3 italic">"{hoveredCite.excerpt}"</span>
-        </div>
-      )}
-
       {/* Input bar */}
       <div className="relative">
         <div className="flex items-center bg-nlm-surface-dim border border-nlm-border rounded-2xl overflow-hidden">
@@ -223,7 +364,7 @@ export default function ChatPanel() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Start typing..."
-            disabled={isChatLoading}
+            disabled={isVideoChatLoading}
             className="flex-1 bg-transparent px-4 py-2.5 text-sm text-nlm-text focus:outline-none placeholder-nlm-text-secondary/50 disabled:opacity-50"
           />
           <div className="flex items-center gap-2 pr-3">
@@ -232,7 +373,7 @@ export default function ChatPanel() {
             </span>
             <button
               onClick={handleSend}
-              disabled={isChatLoading || !input.trim()}
+              disabled={isVideoChatLoading || !input.trim()}
               className="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center disabled:bg-nlm-surface disabled:text-nlm-muted transition-colors"
             >
               <span className="material-symbols-outlined text-sm">arrow_forward</span>

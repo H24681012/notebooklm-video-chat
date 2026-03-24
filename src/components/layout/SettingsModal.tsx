@@ -6,6 +6,11 @@ export default function SettingsModal() {
   const [showKey, setShowKey] = useState(false);
   const [draft, setDraft] = useState(apiKey);
 
+  // Sync draft with current apiKey when modal opens
+  useEffect(() => {
+    if (settingsOpen) setDraft(apiKey);
+  }, [settingsOpen, apiKey]);
+
   useEffect(() => {
     if (!settingsOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -49,25 +54,36 @@ export default function SettingsModal() {
             <label className="block text-sm text-nlm-text-secondary mb-1.5">
               Gemini API Key
             </label>
-            <div className="relative">
-              <input
-                type={showKey ? 'text' : 'password'}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Enter your Gemini API key"
-                className="w-full bg-nlm-surface border border-nlm-border rounded-lg px-3 py-2 text-sm text-nlm-text focus:outline-none focus:border-nlm-blue placeholder-nlm-text-secondary/50"
-              />
-              <button
-                type="button"
-                onClick={() => setShowKey(!showKey)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-nlm-text-secondary hover:text-nlm-text"
-              >
-                {showKey ? 'Hide' : 'Show'}
-              </button>
-            </div>
-            <p className="text-[11px] text-nlm-text-secondary/60 mt-1.5">
-              Your key is stored locally in your browser and never sent to any server.
-            </p>
+            {apiKey === 'ENV' ? (
+              <div className="flex items-center gap-2 bg-nlm-surface border border-nlm-border rounded-lg px-3 py-2">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="text-green-400 shrink-0">
+                  <path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM6.5 7.75l1.25 1.25 2.75-2.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="text-sm text-nlm-text-secondary">API key provided by server</span>
+              </div>
+            ) : (
+              <>
+                <div className="relative">
+                  <input
+                    type={showKey ? 'text' : 'password'}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Enter your Gemini API key"
+                    className="w-full bg-nlm-surface border border-nlm-border rounded-lg px-3 py-2 text-sm text-nlm-text focus:outline-none focus:border-nlm-blue placeholder-nlm-text-secondary/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKey(!showKey)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-nlm-text-secondary hover:text-nlm-text"
+                  >
+                    {showKey ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+                <p className="text-[11px] text-nlm-text-secondary/60 mt-1.5">
+                  Your key is stored locally in your browser and never sent to any server.
+                </p>
+              </>
+            )}
           </div>
         </div>
 

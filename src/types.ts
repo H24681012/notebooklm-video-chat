@@ -24,6 +24,13 @@ export interface ChatMessage {
   content: string;
   citations?: Citation[];
   isEditRequest?: boolean;
+  isDeleteRequest?: boolean;
+  isInsertRequest?: boolean;
+  isReorderRequest?: boolean;
+  insertAfterIndex?: number;
+  newOrder?: number[];
+  intentConfidence?: number;
+  targetSegmentIndex?: number;
 }
 
 export interface SourceFile {
@@ -45,5 +52,8 @@ export interface SegmentEdit {
   originalSegment: Segment;
   editedSegment: Segment;
   instruction: string;
-  status: 'pending' | 'reviewing' | 'accepted' | 'rejected';
+  status: 'pending' | 'reviewing' | 'accepted' | 'comparing' | 'rejected';
+  type: 'edit' | 'insert';
+  insertAfterIndex?: number;
+  refinementCount?: number;
 }

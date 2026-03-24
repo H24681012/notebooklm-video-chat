@@ -28,12 +28,11 @@ function formatSize(bytes: number): string {
 
 export default function SourcesPanel() {
   const {
-    sourceFiles, addSourceFiles, removeSourceFile,
+    sourceFiles, addSourceFiles, removeSourceFile, clearSources,
     sourceText, setSourceText,
     sourcesCollapsed,
   } = useStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [showTextInput, setShowTextInput] = useState(false);
 
   if (sourcesCollapsed) return null;
@@ -62,25 +61,7 @@ export default function SourcesPanel() {
     e.target.value = '';
   }
 
-  function toggleSelectFile(name: string) {
-    setSelectedFiles((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  }
-
-  function toggleSelectAll() {
-    if (selectedFiles.size === sourceFiles.length && sourceFiles.length > 0) {
-      setSelectedFiles(new Set());
-    } else {
-      setSelectedFiles(new Set(sourceFiles.map((f) => f.name)));
-    }
-  }
-
   const allSources = sourceFiles.length + (sourceText.trim() ? 1 : 0);
-  const allSelected = sourceFiles.length > 0 && selectedFiles.size === sourceFiles.length;
 
   return (
     <section className="w-80 flex flex-col pane-container overflow-hidden">
@@ -156,18 +137,16 @@ export default function SourcesPanel() {
         </div>
       )}
 
-      {/* Select all */}
-      {sourceFiles.length > 0 && (
-        <div className="px-4 py-2">
-          <label className="flex items-center gap-2 text-xs text-nlm-text-secondary cursor-pointer hover:text-white">
-            <input
-              type="checkbox"
-              checked={allSelected}
-              onChange={toggleSelectAll}
-              className="accent-nlm-blue w-3.5 h-3.5"
-            />
-            Select all
-          </label>
+      {/* Clear all sources */}
+      {allSources > 0 && (
+        <div className="px-4 py-2 flex items-center justify-between">
+          <span className="text-xs text-nlm-text-secondary">{allSources} source{allSources !== 1 ? 's' : ''}</span>
+          <button
+            onClick={clearSources}
+            className="text-[10px] text-nlm-muted hover:text-nlm-text-secondary transition-colors"
+          >
+            Clear all
+          </button>
         </div>
       )}
 
@@ -180,13 +159,7 @@ export default function SourcesPanel() {
                 key={f.name}
                 className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-nlm-hover transition-colors group"
               >
-                <input
-                  type="checkbox"
-                  checked={selectedFiles.has(f.name)}
-                  onChange={() => toggleSelectFile(f.name)}
-                  className="accent-nlm-blue w-3.5 h-3.5 shrink-0"
-                />
-                <span className="material-symbols-outlined text-red-400 text-base shrink-0">description</span>
+                <span className="material-symbols-outlined text-nlm-blue text-base shrink-0">description</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-white truncate">{f.name}</p>
                   <p className="text-[10px] text-nlm-muted">

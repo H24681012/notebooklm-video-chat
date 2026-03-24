@@ -49,7 +49,7 @@ export default function SegmentSlide({ segment, isActive, compact }: Props) {
               <span className="text-xs text-nlm-text-secondary">Generating...</span>
             </div>
           ) : segment.mediaStatus === 'failed' ? (
-            <span className="text-xs text-red-400">Generation failed</span>
+            <span className="text-xs text-nlm-text-secondary">Generation failed</span>
           ) : (
             <div className="px-4 py-3 space-y-1.5 w-full">
               {segment.keyPoints.map((point, i) => (

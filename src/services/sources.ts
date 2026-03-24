@@ -1,6 +1,6 @@
-import { GoogleGenAI } from '@google/genai';
 import * as pdfjsLib from 'pdfjs-dist';
 import type { SourceFile, SourceChunk } from '../types';
+import { getClient } from './gemini';
 
 // Configure pdf.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
@@ -127,7 +127,7 @@ export async function embedChunks(
   chunks: SourceChunk[],
   onProgress?: (msg: string) => void
 ): Promise<SourceChunk[]> {
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = getClient(apiKey);
 
   // Batch embed (API supports multiple texts per call)
   const BATCH_SIZE = 20;
@@ -183,7 +183,7 @@ export async function searchChunks(
   chunks: SourceChunk[],
   topK: number = 5
 ): Promise<SourceChunk[]> {
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = getClient(apiKey);
 
   const result = await ai.models.embedContent({
     model: 'gemini-embedding-001',
